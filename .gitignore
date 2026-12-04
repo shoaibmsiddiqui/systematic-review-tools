@@ -1,0 +1,14 @@
+.DS_Store
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+**/.env
+
+/Full Paper Screener/papers/*
+!/Full Paper Screener/papers/.gitkeep
+/Full Paper Screener/ai_screening_results.csv
+
+/Extraction tool/papers/*
+!/Extraction tool/papers/.gitkeep
+/Extraction tool/extraction_outputs/

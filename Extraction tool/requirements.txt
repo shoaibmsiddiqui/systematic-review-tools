@@ -1,0 +1,4 @@
+anthropic
+pydantic>=2
+python-docx
+python-dotenv

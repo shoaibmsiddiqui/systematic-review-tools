@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>CSV Decisions Viewer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      color: #1a202c;
+      background: #f7fafc;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 14px;
+      background: #1a365d;
+      color: white;
+      border-bottom: 1px solid #2d3748;
+    }
+    .toolbar input[type="file"] { display: none; }
+    .btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-primary { background: #3182ce; color: white; }
+    .btn-primary:hover { background: #2b6cb0; }
+    .btn-secondary { background: #4a5568; color: white; }
+    .btn-secondary:hover { background: #2d3748; }
+
+    .toolbar select, .toolbar input[type="text"] {
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: none;
+      font-size: 12px;
+    }
+    .toolbar input[type="text"] { flex: 1; min-width: 130px; }
+    #statusBar { font-size: 12px; color: #bee3f8; }
+
+    /* Navigation Bar */
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #edf2f7;
+      border-bottom: 1px solid #cbd5e0;
+    }
+    .nav-controls { display: flex; gap: 6px; align-items: center; flex: 1; }
+    .nav-controls select {
+      padding: 5px 8px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e0;
+      flex: 1;
+      min-width: 140px;
+      max-width: 100%;
+    }
+    .shortcuts { font-size: 11px; color: #4a5568; }
+    kbd {
+      background: white;
+      border: 1px solid #cbd5e0;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-family: monospace;
+    }
+
+    /* Main Single-Study Pane */
+    .pane {
+      flex: 1;
+      padding: 18px 20px;
+      overflow-y: auto;
+      background: white;
+    }
+
+    .study-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .id-group { display: flex; align-items: center; gap: 8px; }
+    .study-id { font-size: 14px; font-weight: 700; color: #2b6cb0; }
+    .copy-id-btn {
+      background: #ebf8ff;
+      color: #2b6cb0;
+      border: 1px solid #bee3f8;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-id-btn:hover { background: #bee3f8; }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .badge-include { background: #c6f6d5; color: #22543d; }
+    .badge-exclude { background: #fed7d7; color: #742a2a; }
+    .badge-maybe   { background: #fefcbf; color: #744210; }
+    .badge-neutral { background: #edf2f7; color: #4a5568; }
+
+    .study-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 14px 0;
+      line-height: 1.35;
+      color: #1a202c;
+    }
+
+    /* Key-Value Table for CSV Columns */
+    .csv-fields {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .csv-row {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      border-bottom: 1px solid #edf2f7;
+    }
+    .csv-row:last-child { border-bottom: none; }
+    .csv-key {
+      padding: 10px 12px;
+      background: #edf2f7;
+      font-weight: 600;
+      font-size: 12px;
+      color: #4a5568;
+      word-break: break-word;
+    }
+    .csv-val {
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #1a202c;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .highlight-val {
+      font-weight: 700;
+      color: #2b6cb0;
+      background: #ebf8ff;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #718096;
+      text-align: center;
+      padding: 40px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <label for="csvFileInput" class="btn btn-primary">Load CSV</label>
+    <input type="file" id="csvFileInput" accept=".csv,text/csv">
+
+    <select id="filterSelect">
+      <option value="all">All Decisions</option>
+    </select>
+
+    <input type="text" id="searchInput" placeholder="Search #, title, reason...">
+    <div id="statusBar">Load a CSV to begin.</div>
+  </div>
+
+  <div class="nav-bar" id="navBar" style="display: none;">
+    <div class="nav-controls">
+      <button id="prevBtn" class="btn btn-secondary">← Prev</button>
+      <span id="counterText" style="font-weight: 700; min-width: 75px; text-align: center;">0 / 0</span>
+      <button id="nextBtn" class="btn btn-secondary">Next →</button>
+      <select id="jumpSelect"></select>
+    </div>
+    <div class="shortcuts">
+      Keys: <kbd>←</kbd> <kbd>→</kbd>
+    </div>
+  </div>
+
+  <div id="emptyState" class="empty-state">
+    <h3>No CSV Loaded</h3>
+    <p>Click <strong>Load CSV</strong> above to step through your decisions one study at a time.</p>
+  </div>
+
+  <div class="pane" id="studyPane" style="display: none;">
+    <div class="study-header">
+      <div class="id-group">
+        <span class="study-id" id="studyId"></span>
+        <button id="copyIdBtn" class="copy-id-btn">Copy #</button>
+      </div>
+      <span class="badge badge-neutral" id="decisionBadge" style="display: none;"></span>
+    </div>
+
+    <h1 class="study-title" id="studyTitle"></h1>
+    <div class="csv-fields" id="csvFields"></div>
+  </div>
+
+  <script src="viewer.js"></script>
+</body>
+</html>

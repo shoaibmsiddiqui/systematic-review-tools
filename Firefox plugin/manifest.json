@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Covidence Assistant",
+  "version": "8.1",
+  "description": "Copies abstracts, finds/uploads missing full texts, downloads uploaded PDFs, and provides a CSV side-by-side viewer.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "downloads",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://api.unpaywall.org/*",
+    "https://dissem.in/*",
+    "https://www.ebi.ac.uk/*",
+    "https://*.libkey.io/*",
+    "https://*.doi.org/*",
+    "https://*/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

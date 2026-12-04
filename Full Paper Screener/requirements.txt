@@ -1,0 +1,5 @@
+anthropic
+google-genai
+pydantic>=2
+python-docx
+python-dotenv

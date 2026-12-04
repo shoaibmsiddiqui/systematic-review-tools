@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { width: 600px; max-height: 580px; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; color: #333; background: #fafafa; }
+    .tabs { display: flex; background: #e2e8f0; border-bottom: 1px solid #cbd5e0; }
+    .tab { flex: 1; padding: 10px 6px; text-align: center; cursor: pointer; font-weight: bold; border: none; background: transparent; color: #4a5568; outline: none; transition: 0.2s; }
+    .tab:hover { background: #edf2f7; }
+    .tab.active { background: white; color: #0070f3; border-bottom: 2px solid #0070f3; }
+    .view { display: none; padding: 14px; }
+    .view.active { display: block; }
+    h3 { margin: 0 0 10px 0; font-size: 15px; color: #1a365d; }
+    .btn { padding: 7px 14px; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+    .btn-primary { background: #0070f3; color: white; width: 100%; }
+    .btn-primary:hover { background: #0051b3; }
+    .btn-success { background: #28a745; color: white; width: 100%; }
+    .btn-success:hover { background: #1e7e34; }
+    .status { font-size: 12px; color: #555; text-align: center; font-weight: bold; }
+    .section-title { font-weight: bold; margin: 14px 0 6px 0; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+    .card-list { max-height: 240px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 4px; background: white; margin-bottom: 10px; }
+    .item { padding: 8px 10px; border-bottom: 1px solid #edf2f7; }
+    .item:last-child { border-bottom: none; }
+    .item-header { font-weight: bold; color: #2b6cb0; margin-bottom: 2px; display: flex; justify-content: space-between; gap: 8px; }
+    .item-meta { font-size: 11px; color: #718096; margin-bottom: 4px; }
+    .item-actions { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .tag-found { color: #22543d; background: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-size: 11px; font-weight: bold; white-space: nowrap; }
+    .tag-maybe { color: #744210; background: #fefcbf; padding: 2px 5px; border-radius: 3px; font-size: 11px; font-weight: bold; white-space: nowrap; }
+    .item-actions a { color: #3182ce; text-decoration: none; font-size: 11px; border: 1px solid #3182ce; padding: 2px 6px; border-radius: 4px; }
+    .item-actions a:hover { background: #3182ce; color: white; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+    .form-group input { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #cbd5e0; border-radius: 4px; }
+    .form-group small { color: #718096; display: block; margin-top: 4px; }
+    .viewer-footer { padding: 0 14px 12px 14px; }
+    .viewer-link {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      text-align: center;
+      background: #2d3748;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .viewer-link:hover { background: #1a202c; }
+  </style>
+</head>
+<body>
+
+  <div class="tabs">
+    <button id="tabCopy" class="tab active">Copy Abstracts</button>
+    <button id="tabFind" class="tab">Find & Upload</button>
+    <button id="tabUploaded" class="tab">Uploaded PDFs</button>
+    <button id="tabSettings" class="tab">Settings</button>
+  </div>
+
+  <!-- VIEW 1: COPY ABSTRACTS -->
+  <div id="viewCopy" class="view active">
+    <h3>Extract Title & Abstract Data</h3>
+    <button id="copyBtn" class="btn btn-primary">Copy All Abstracts</button>
+    <div id="copyStatus" class="status">Click to open closed abstracts and copy text.</div>
+  </div>
+
+  <!-- VIEW 2: FIND & UPLOAD MISSING PDFS -->
+  <div id="viewFind" class="view">
+    <h3>Automated PDF Resolution</h3>
+    <button id="scanBtn" class="btn btn-primary">1. Run Background Waterfall</button>
+    <div id="findStatus" class="status" style="text-align: left; margin-bottom: 5px;"></div>
+
+    <div id="resultsArea" style="display: none;">
+      <div class="section-title">
+        <span>Ready to Upload (<span id="readyCount">0</span>)</span>
+      </div>
+      <div id="readyList" class="card-list"></div>
+      <button id="uploadAllBtn" class="btn btn-success">2. Upload Confirmed PDFs to Covidence</button>
+
+      <div class="section-title">
+        <span>Manual Triage Required (<span id="maybeCount">0</span>)</span>
+      </div>
+      <div id="maybeList" class="card-list"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: DOWNLOAD ALREADY-UPLOADED PDFS -->
+  <div id="viewUploaded" class="view">
+    <h3>Download Already-Uploaded PDFs</h3>
+    <button id="scanUploadedBtn" class="btn btn-primary">1. Find Uploaded PDFs on Page</button>
+    <div id="uploadedStatus" class="status" style="text-align: left; margin-bottom: 5px;"></div>
+
+    <div id="uploadedResultsArea" style="display: none;">
+      <div class="section-title">
+        <span>Uploaded Files Found (<span id="uploadedCount">0</span>)</span>
+        <label style="font-weight: normal; font-size: 12px; cursor: pointer;">
+          <input type="checkbox" id="toggleAllUploaded" checked> Select All
+        </label>
+      </div>
+      <div id="uploadedList" class="card-list"></div>
+      <button id="downloadUploadedBtn" class="btn btn-success">2. Download Selected PDFs</button>
+    </div>
+  </div>
+
+  <!-- VIEW 4: SETTINGS -->
+  <div id="viewSettings" class="view">
+    <h3>Institutional Proxy Settings</h3>
+    <div class="form-group">
+      <label>Priority 1 (e.g., UMich):</label>
+      <input type="text" id="proxy1Input" placeholder="https://proxy.lib.umich.edu/login?url=">
+    </div>
+    <div class="form-group">
+      <label>Priority 2 (e.g., LECOM):</label>
+      <input type="text" id="proxy2Input" placeholder="https://login.lecomlrc.lecom.edu/login?url=">
+    </div>
+    <!-- Temporarily disabled pending review of access rights and applicable law.
+    <div class="form-group">
+      <label>Sci-Hub Mirror URL:</label>
+      <input type="text" id="scihubInput" placeholder="https://sci-hub.ru/">
+      <small>The extension automatically scrapes this mirror if the open databases and your proxies fail.</small>
+    </div>
+    -->
+    <button id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
+    <div id="settingsStatus" class="status" style="margin-top:10px;"></div>
+  </div>
+
+  <!-- ALWAYS VISIBLE: OPEN CSV SIDE-BY-SIDE VIEWER -->
+  <div class="viewer-footer">
+    <a id="openViewerBtn" href="viewer.html" target="_blank" class="viewer-link">
+      Open CSV Side-by-Side Viewer
+    </a>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
